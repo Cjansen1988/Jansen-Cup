@@ -177,6 +177,8 @@ p{margin:0}
 .shape{width:55%;height:55%;display:block}
 @media (prefers-reduced-motion:reduce){.tile.miss{animation:none}.field{transition:none}}
 
+.ready{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;min-height:50vh;padding:16px}
+.ready .count{font-family:var(--display);font-weight:900;font-size:clamp(4rem,20vmin,9rem);line-height:1;color:var(--accent)}
 .progress{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
 
@@ -570,6 +572,20 @@ async function startGame(g,level){
   show("Game"); arena.innerHTML=""; setProg(0);
   let cancelled=false; abort=()=>{cancelled=true};
   const ctx={level,cancelled:()=>cancelled};
+  // "Ich bin bereit" + Countdown, damit nichts plötzlich losgeht
+  const G=GAMES[g];
+  setStatus(G.name+" · Stufe "+level,"");
+  arena.style.gridTemplateColumns="1fr";
+  arena.innerHTML=`<div class="ready">
+      <p class="muted" style="max-width:34rem">${esc(G.desc)}</p>
+      <p class="muted">Stufe ${level}: ${esc(G.levels[level-1])}</p>
+      <button class="btn primary big" id="readyBtn" style="min-width:min(100%,320px)">Ich bin bereit</button>
+    </div>`;
+  await new Promise(res=>{$("#readyBtn").addEventListener("click",res,{once:true})});
+  if(cancelled)return;
+  const cd=document.createElement("div"); cd.className="ready"; cd.innerHTML='<div class="count num" id="countNum">3</div>'; arena.innerHTML=""; arena.appendChild(cd);
+  for(const n of ["3","2","1","Los!"]){ $("#countNum").textContent=n; await sleep(n==="Los!"?500:800); if(cancelled)return; }
+  arena.innerHTML="";
   let out=null;
   try{ out=await RUN[g](ctx); }catch(e){ console.error(e); }
   abort=null;
