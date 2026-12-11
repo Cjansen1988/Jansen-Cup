@@ -61,9 +61,39 @@ window.FIREBASE_CONFIG = {
 .scoreboard .pl .sc{font-family:var(--display);font-weight:900;font-size:1.5rem;letter-spacing:-.03em;white-space:nowrap}
 .scoreboard .pl .sc small{font-family:var(--font);font-weight:400;font-size:.8rem}
 .scoreboard .pl.me .n{text-decoration:underline;text-decoration-color:var(--pc);text-underline-offset:4px}
+.lv{font-size:.7rem;font-weight:700;letter-spacing:.04em;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;vertical-align:middle;white-space:nowrap}
+.vs .side b .lv{font-size:.72rem}
+.lv-big{font-size:.78rem;background:var(--soft);color:var(--accent);border-color:transparent;margin-left:6px}
+.today .g .w .lv{color:var(--fg);background:var(--surface)}
+.today{gap:12px}
+.today .cap{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.today .lead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:1.15rem}
+.today .lead b{font-family:var(--display);font-size:1.3rem}
+.today .crown{width:28px;height:28px;flex:none;fill:var(--gold)}
+.today .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.today .g{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.95rem;min-width:0}
+.today .g .w{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today .g .w::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--pc,var(--line))}
+.today .g .open{color:var(--muted)}
+.scoreboard .pl small.crowns{color:var(--gold);font-weight:700}
+/* Avatare */
+.av{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--pc,var(--accent));color:#fff;vertical-align:middle;flex:none;font-weight:700;font-size:.8rem}
+.av svg{width:62%;height:62%;fill:#fff}
+.av.big{width:72px;height:72px;font-size:1.6rem}
+.av.sm{width:20px;height:20px}
+.profilePreview{display:flex;align-items:center;gap:16px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches button{width:52px;height:52px;border-radius:50%;background:var(--c);border:4px solid transparent;box-shadow:0 0 0 2px var(--line)}
+.swatches button[aria-pressed="true"]{border-color:var(--surface);box-shadow:0 0 0 3px var(--fg)}
+.avatars{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+.avatars button{aspect-ratio:1;border-radius:14px;background:var(--bg);border:2px solid var(--line);display:flex;align-items:center;justify-content:center}
+.avatars button svg{width:55%;height:55%;fill:var(--fg)}
+.avatars button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft)}
+.scoreboard .pl .n::before,.vs .side .name::before,.today .g .w::before{display:none}
+.scoreboard .pl .n,.vs .side .name,.today .g .w{display:flex;align-items:center;gap:8px}
+.whoBtns .btn .av{margin-right:4px}
 .whoBtns{display:flex;gap:12px;flex-wrap:wrap}
 .whoBtns .btn{flex:1 1 160px;border-color:var(--pc)}
-.chip .dot{background:var(--pc,var(--accent))}
 .vs.multi{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .vs .side .name::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--pc,var(--line))}
 
@@ -156,7 +186,7 @@ label{font-weight:700}
       </svg>
       <div style="min-width:0"><h1 class="word">Jansen Cup</h1><div class="sub">Reaktion · Gedächtnis · Aufmerksamkeit</div></div>
     </div>
-    <button class="chip" id="whoChip" title="Spieler wechseln"><span class="dot"></span><span id="whoName">…</span></button>
+    <button class="chip" id="whoChip" title="Profil"><span class="av sm" id="whoAv"></span><span id="whoName">…</span></button>
   </header>
 
   <!-- Spieler wählen -->
@@ -175,10 +205,23 @@ label{font-weight:700}
     </div>
   </section>
 
+  <!-- Profil -->
+  <section id="viewProfile" hidden>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Dein Profil</h2><button class="btn ghost" data-go="home">Zurück</button></div>
+      <div class="profilePreview"><span class="av big" id="pvAvatar"></span><div><b id="pvName" style="font-size:1.3rem"></b><div class="muted">So sehen dich die anderen.</div></div></div>
+      <div><label>Farbe</label><div class="swatches" id="swatches"></div></div>
+      <div><label>Symbol</label><div class="avatars" id="avatars"></div></div>
+      <div><label for="profName">Name</label><input type="text" id="profName" maxlength="24" autocomplete="off"></div>
+      <div class="row"><button class="btn primary big" id="saveProfile">Speichern</button><button class="btn big" id="switchPlayer">Anderer Spieler</button></div>
+    </div>
+  </section>
+
   <!-- Übersicht -->
   <section id="viewHome" class="stack" hidden>
     <div class="scoreboard" id="scoreboard" hidden></div>
     <div id="turnBanner" class="verdict" hidden></div>
+    <div class="panel today" id="today" hidden></div>
     <div class="cards" id="gameCards"></div>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h3>Letzte Runden</h3><button class="btn ghost" id="toggleHist">Alle anzeigen</button></div>
@@ -233,7 +276,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const slug=n=>n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"spieler";
+const slug=n=>n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"spieler";
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- Spiele ---------- */
@@ -261,7 +304,29 @@ const isBetter=(G,a,b)=>G.hi?a>b:a<b;
 const impr=(G,mp,score)=>!mp?0:(G.hi?(score-mp)/mp:(mp-score)/mp);
 
 /* ---------- Zustand & Speicher ---------- */
-let db=null,user=null,me={id:null,name:"",levels:{}};
+let db=null,user=null,me={id:null,name:"",levels:{},color:"",avatar:""};
+
+/* Farben und Symbole zur Auswahl */
+const PCOLORS=["#e8641b","#2563c7","#2a9d6f","#8b4fd1","#d63d7a","#b8860b","#0f8b8d","#5c6b7a"];
+const AVATARS={
+  blitz:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  stern:'<path d="M12 2l3 7 7 .6-5.3 4.6L18.5 22 12 18.3 5.5 22l1.8-7.8L2 9.6 9 9z"/>',
+  herz:'<path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/>',
+  rakete:'<path d="M12 2c3 2 5 6 5 10l2 3-3 1-1 3-3-2-3 2-1-3-3-1 2-3c0-4 2-8 5-10zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
+  krone:'<path d="M3 18h18l1-11-5.5 4L12 4l-4.5 7L2 7zM3 19.5h18V22H3z"/>',
+  diamant:'<path d="M6 3h12l4 6-10 13L2 9z"/>',
+  klee:'<path d="M12 12a4 4 0 1 1 4-4 4 4 0 1 1 0 8 4 4 0 1 1-4 4 4 4 0 1 1-4-4 4 4 0 1 1 4-4zm0 0 1 10h-2z"/>',
+  mond:'<path d="M14 2a10 10 0 1 0 8 15A8 8 0 0 1 14 2z"/>',
+  sonne:'<path d="M12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0-5 1.5 3h-3zM12 23l-1.5-3h3zM1 12l3-1.5v3zM23 12l-3 1.5v-3zM4.2 4.2l3.2 1-2.2 2.2zM19.8 19.8l-3.2-1 2.2-2.2zM4.2 19.8l1-3.2 2.2 2.2zM19.8 4.2l-1 3.2-2.2-2.2z"/>',
+  welle:'<path d="M2 12c3-4 5-4 8 0s5 4 8 0l4-2v4l-2 1c-3 4-5 4-8 0s-5-4-8 0l-2 1z"/>',
+  pfeil:'<path d="M4 20 20 4M20 4h-8M20 4v8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  kreis:'<circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>'
+};
+const avSVG=k=>AVATARS[k]?`<svg viewBox="0 0 24 24" aria-hidden="true" style="color:#fff">${AVATARS[k]}</svg>`:"";
+function avatarOf(id,cls=""){ // Kreis mit Symbol oder Initiale
+  const p=players[id]||{}; const n=p.name||nameOf(id); const inner=p.avatar&&AVATARS[p.avatar]?avSVG(p.avatar):esc((n||"?")[0].toUpperCase());
+  return `<span class="av ${cls}" style="--pc:${colorOf(id)}">${inner}</span>`;
+}
 let players={};   // id -> {name,levels}
 let results=[];   // {id,player,game,level,score,detail,ts}
 let currentGame=null,currentLevel=1,abort=null,showAll=false;
@@ -269,30 +334,53 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 
 function render(){
   $("#whoName").textContent=me.name||"Spieler wählen";
+  $("#whoAv").outerHTML=me.name?avatarOf(me.id,"sm").replace('class="av','id="whoAv" class="av'):'<span class="av sm" id="whoAv"></span>';
   renderHome();
 }
 function show(id){
-  for(const v of["Who","Home","Pre","Game","Result"])$("#view"+v).hidden=(v!==id);
+  for(const v of["Who","Profile","Home","Pre","Game","Result"])$("#view"+v).hidden=(v!==id);
   window.scrollTo(0,0);
 }
+
+/* Profil */
+function openProfile(){
+  if(!me.name){show("Who");return}
+  $("#profName").value=me.name;
+  const drawPv=()=>{ players[me.id]=Object.assign(players[me.id]||{},{name:me.name,color:me.color,avatar:me.avatar});
+    $("#pvAvatar").outerHTML=avatarOf(me.id,"big").replace('class="av','id="pvAvatar" class="av'); $("#pvName").textContent=me.name; };
+  $("#swatches").innerHTML=PCOLORS.map(c=>`<button data-c="${c}" style="--c:${c}" aria-pressed="${me.color===c}" aria-label="Farbe"></button>`).join("");
+  $("#avatars").innerHTML=`<button data-a="" aria-pressed="${!me.avatar}" title="Anfangsbuchstabe"><b style="font-size:1.4rem">${esc((me.name||"?")[0].toUpperCase())}</b></button>`+
+    Object.keys(AVATARS).map(k=>`<button data-a="${k}" aria-pressed="${me.avatar===k}" title="${k}"><svg viewBox="0 0 24 24">${AVATARS[k]}</svg></button>`).join("");
+  $("#swatches").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;me.color=b.dataset.c;document.querySelectorAll("#swatches button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawPv()};
+  $("#avatars").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;me.avatar=b.dataset.a;document.querySelectorAll("#avatars button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawPv()};
+  drawPv(); show("Profile");
+}
+$("#saveProfile").addEventListener("click",async()=>{
+  const n=$("#profName").value.trim(); if(n)me.name=n;
+  players[me.id]=Object.assign(players[me.id]||{},{name:me.name,levels:me.levels,color:me.color,avatar:me.avatar});
+  await persistPlayer(); render(); show("Home");
+});
+$("#switchPlayer").addEventListener("click",()=>{$("#nameInput").value="";show("Who")});
 document.querySelectorAll("[data-go=home]").forEach(b=>b.addEventListener("click",()=>{show("Home");renderHome()}));
 
 /* Spieler */
-$("#whoChip").addEventListener("click",()=>{ $("#nameInput").value=me.name||""; show("Who"); });
+$("#whoChip").addEventListener("click",openProfile);
 $("#saveName").addEventListener("click",saveName);
 $("#whoBtns").addEventListener("click",e=>{const b=e.target.closest("[data-name]");if(!b)return;$("#nameInput").value=b.dataset.name;saveName()});
 function renderWhoBtns(){
   const names=Object.values(players).map(p=>p.name).filter(Boolean);
   const all=[...new Set(["Christian","Sebastian",...names])];
-  $("#whoBtns").innerHTML=all.map(n=>`<button class="btn big" data-name="${esc(n)}" style="--pc:${colorOfName(n)}">Ich bin ${esc(n)}</button>`).join("");
+  $("#whoBtns").innerHTML=all.map(n=>{const id=idOfName(n);return `<button class="btn big" data-name="${esc(n)}" style="--pc:${colorOfName(n)}">${id?avatarOf(id):""}Ich bin ${esc(n)}</button>`}).join("");
 }
-/* Farbe pro Spieler: Christian und Sebastian fest, alle weiteren nach Reihenfolge des Namens */
+const idOfName=n=>Object.keys(players).find(id=>(players[id].name||"").toLowerCase()===n.toLowerCase());
+/* Farbe pro Spieler: selbst gewählt, sonst Christian Orange, Sebastian Blau, alle weiteren nach Reihenfolge des Namens */
 function colorOfName(n){
+  const id=idOfName(n); if(id&&players[id].color)return players[id].color;
   n=(n||"").toLowerCase(); if(n.startsWith("chris"))return"var(--p1)"; if(n.startsWith("seb"))return"var(--p2)";
   const rest=[...new Set(Object.values(players).map(p=>(p.name||"").toLowerCase()).filter(x=>x&&!x.startsWith("chris")&&!x.startsWith("seb")))].sort();
   const i=rest.indexOf(n); return `var(--p${3+((i<0?rest.length:i)%4)})`;
 }
-const colorOf=id=>colorOfName(nameOf(id));
+const colorOf=id=>(players[id]&&players[id].color)||colorOfName(nameOf(id));
 
 /* Wertung einer Runde: gegen die jeweils letzte vorherige Runde jedes anderen Spielers im selben Spiel.
    Gleiche Stufe: besseres Ergebnis gewinnt. Andere Stufe: größere Verbesserung gegenüber dem eigenen Schnitt gewinnt. */
@@ -310,6 +398,39 @@ function judge(r,list){ // list: alle Runden dieses Spiels, chronologisch; r ist
   }
   return {beaten,lost};
 }
+/* Tagessieger: pro Tag und Spiel gewinnt das beste Ergebnis des Tages (bei Gleichstand das frühere).
+   Tagessieger gesamt ist, wer die meisten Kategorien des Tages gewonnen hat. */
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function dayWinners(key){
+  const byGame={};
+  for(const g of ORDER){
+    const G=GAMES[g]; let bestR=null;
+    results.filter(r=>r.game===g&&dayKey(r.ts)===key).sort((a,b)=>a.ts-b.ts).forEach(r=>{ if(!bestR||isBetter(G,r.score,bestR.score))bestR=r; });
+    if(bestR)byGame[g]=bestR;
+  }
+  const count={}; Object.values(byGame).forEach(r=>count[r.player]=(count[r.player]||0)+1);
+  const max=Math.max(0,...Object.values(count));
+  const overall=max?Object.keys(count).filter(p=>count[p]===max):[];
+  return {byGame,count,overall,max};
+}
+function crownsAll(){ // abgeschlossene Tage (vor heute): wer hat wie oft den Tag gewonnen
+  const today=dayKey(Date.now()), days=[...new Set(results.map(r=>dayKey(r.ts)))].filter(k=>k<today);
+  const c={}; days.forEach(k=>{ dayWinners(k).overall.forEach(p=>c[p]=(c[p]||0)+1); }); return c;
+}
+function renderToday(){
+  const el=$("#today"); if(!results.length){el.hidden=true;return}
+  const key=dayKey(Date.now()), d=dayWinners(key);
+  const crown='<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l1-11-5.5 4L12 4l-4.5 7L2 7zM3 19.5h18V22H3z"/></svg>';
+  let lead;
+  if(!d.max) lead=`<span class="muted">Heute noch keine Runde gespielt. Die erste Runde holt die erste Kategorie.</span>`;
+  else if(d.overall.length===1) lead=`${crown}<span>Tagessieger bisher:</span>${avatarOf(d.overall[0])}<b style="color:${colorOf(d.overall[0])}">${esc(nameOf(d.overall[0]))}</b><span class="muted">${d.max} von ${ORDER.length} Kategorien</span>`;
+  else lead=`${crown}<span>Gleichstand:</span><b>${d.overall.map(p=>esc(nameOf(p))).join(" & ")}</b><span class="muted">je ${d.max} Kategorien</span>`;
+  el.hidden=false;
+  el.innerHTML=`<div class="cap">Heute · ${new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}</div>
+    <div class="lead">${lead}</div>
+    <div class="grid">${ORDER.map(g=>{const r=d.byGame[g],G=GAMES[g];
+      return `<div class="g"><span class="muted">${esc(G.name)}</span>${r?`<span class="w" style="--pc:${colorOf(r.player)}">${avatarOf(r.player,"sm")}${esc(nameOf(r.player))} <span class="muted num">${G.fmt(r.score)}</span> ${lvl(r)}</span>`:'<span class="open">noch offen</span>'}</div>`}).join("")}</div>`;
+}
 function tally(){
   const w={}; Object.keys(players).forEach(id=>w[id]=0);
   for(const g of ORDER){
@@ -322,13 +443,14 @@ $("#nameInput").addEventListener("keydown",e=>{if(e.key==="Enter")saveName()});
 async function saveName(){
   const n=$("#nameInput").value.trim(); if(!n)return;
   me.name=n; me.id=slug(n);
-  if(db){ try{ const s=await db.doc("players/"+me.id).get(); if(s&&s.exists){ me.levels=Object.assign({},s.data().levels||{},me.levels); } }catch(e){} }
-  players[me.id]={name:n,levels:me.levels};
+  const ex=players[me.id]||{}; me.color=ex.color||me.color||""; me.avatar=ex.avatar||me.avatar||""; me.levels=Object.assign({},ex.levels||{},me.levels);
+  players[me.id]={name:n,levels:me.levels,color:me.color,avatar:me.avatar};
   await persistPlayer(); render(); show("Home");
 }
 async function persistPlayer(){
-  LS.set("me",{id:me.id,name:me.name,levels:me.levels});
-  if(db){ try{ await db.doc("players/"+me.id).set({name:me.name,levels:me.levels}); }catch(e){ console.warn(e); } }
+  const doc={name:me.name,levels:me.levels||{},color:me.color||"",avatar:me.avatar||""};
+  LS.set("me",{id:me.id,...doc});
+  if(db){ try{ await db.doc("players/"+me.id).set(doc); }catch(e){ console.warn(e); } }
 }
 
 /* Ergebnisse */
@@ -336,7 +458,9 @@ const myResults=g=>results.filter(r=>r.player===me.id&&(!g||r.game===g)).sort((a
 const theirResults=(g,pid)=>results.filter(r=>r.player===pid&&(!g||r.game===g)).sort((a,b)=>b.ts-a.ts);
 const others=()=>Object.keys(players).filter(id=>id!==me.id&&players[id]&&players[id].name);
 const nameOf=id=>(players[id]&&players[id].name)||"Mitspieler";
-function best(list){if(!list.length)return null;const G=GAMES[list[0].game];const s=list.map(r=>r.score);return G&&G.hi?Math.max(...s):Math.min(...s)}
+function bestR(list){if(!list.length)return null;const G=GAMES[list[0].game]||{};let b=null;list.forEach(r=>{if(!b||isBetter(G,r.score,b.score))b=r});return b}
+function best(list){const b=bestR(list);return b?b.score:null}
+const lvl=r=>r?`<small class="lv">St. ${r.level}</small>`:"";
 function avg(list){if(!list.length)return null;return list.reduce((s,r)=>s+r.score,0)/list.length}
 
 async function saveResult(r){
@@ -357,7 +481,7 @@ function renderHome(){
     const turn=newer.length>0;
     if(turn)myTurn.push(G.name);
     const pill=!opps.length?"":turn?'<span class="pill">Du bist dran</span>':lastM?'<span class="pill wait">Du hast vorgelegt</span>':"";
-    const side=(id,label,list)=>`<div class="side" style="--pc:${colorOfName(label)}"><span class="name">${esc(label)}</span><b class="num">${list[0]?G.fmt(list[0].score):"–"}</b><span class="muted">Rekord ${best(list)!=null?G.fmt(best(list)):"–"}</span></div>`;
+    const side=(id,label,list)=>{const b=bestR(list);return `<div class="side" style="--pc:${colorOf(id)}"><span class="name">${avatarOf(id,"sm")}${esc(label)}</span><b class="num">${list[0]?G.fmt(list[0].score)+" "+lvl(list[0]):"–"}</b><span class="muted">Rekord ${b?G.fmt(b.score)+" "+lvl(b):"–"}</span></div>`};
     const sides=[side(me.id,me.name||"Ich",mine),...opps.map(o=>side(o,nameOf(o),theirResults(g,o)))];
     if(!opps.length)sides.push('<div class="side"><span class="name">Mitspieler</span><b>–</b><span class="muted">noch niemand</span></div>');
     return `<button class="card${turn?" turn":""}" data-game="${g}">
@@ -369,10 +493,13 @@ function renderHome(){
   document.querySelectorAll("#gameCards .card").forEach(c=>c.addEventListener("click",()=>openPre(c.dataset.game)));
   $("#whoChip").style.setProperty("--pc",colorOf(me.id));
   const sb=$("#scoreboard");
-  if(opps.length){ const w=tally(); sb.hidden=false;
+  if(opps.length){ const w=tally(), cr=crownsAll(); sb.hidden=false;
     const ranked=Object.keys(players).sort((a,b)=>(w[b]||0)-(w[a]||0)||theirResults(null,b).length-theirResults(null,a).length);
-    sb.innerHTML=`<div class="cap">Rangliste</div>`+ranked.map((id,i)=>`<div class="pl${id===me.id?" me":""}" style="--pc:${colorOf(id)}"><span class="rk num">${i+1}</span><span class="n">${esc(nameOf(id))}</span><small class="num">${theirResults(null,id).length} Runden</small><span class="sc num">${w[id]||0} <small>Pkt.</small></span></div>`).join(""); }
+    const avgLevel=id=>{ // mittlere Stufe der jeweils letzten Runde pro Spiel
+      const ls=ORDER.map(g=>theirResults(g,id)[0]).filter(Boolean).map(r=>r.level); return ls.length?(ls.reduce((a,b)=>a+b,0)/ls.length):null };
+    sb.innerHTML=`<div class="cap">Rangliste</div>`+ranked.map((id,i)=>{const al=avgLevel(id);return `<div class="pl${id===me.id?" me":""}" style="--pc:${colorOf(id)}"><span class="rk num">${i+1}</span><span class="n">${avatarOf(id)}${esc(nameOf(id))} ${al!=null?`<span class="lv lv-big">Ø Stufe ${al.toFixed(1).replace(".",",")}</span>`:""}</span><small class="num">${theirResults(null,id).length} Runden${cr[id]?` · <span class="crowns">${cr[id]} Tagessieg${cr[id]>1?"e":""}</span>`:""}</small><span class="sc num">${w[id]||0} <small>Pkt.</small></span></div>`}).join(""); }
   else sb.hidden=true;
+  renderToday();
   const b=$("#turnBanner");
   if(myTurn.length){b.hidden=false;b.textContent="Andere haben vorgelegt: "+myTurn.join(", ")+". Du bist dran.";}
   else b.hidden=true;
@@ -384,7 +511,7 @@ function renderHome(){
   $("#history").innerHTML=list.length?list.map(r=>{
     const G=GAMES[r.game]||{name:r.game,fmt:v=>v};
     const d=new Date(r.ts);
-    return `<div class="r"><span class="who"><b>${esc(nameOf(r.player))}</b> · ${esc(G.name)} <span class="muted">Stufe ${r.level}</span></span><b class="num">${G.fmt(r.score)}</b><span class="muted num">${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span></div>`;
+    return `<div class="r"><span class="who">${avatarOf(r.player,"sm")} <b>${esc(nameOf(r.player))}</b> · ${esc(G.name)} <span class="muted">Stufe ${r.level}</span></span><b class="num">${G.fmt(r.score)}</b><span class="muted num">${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span></div>`;
   }).join(""):'<p class="muted">Noch keine Runden gespielt. Such dir oben ein Spiel aus.</p>';
 }
 $("#toggleHist").addEventListener("click",()=>{showAll=!showAll;renderHome()});
@@ -400,8 +527,9 @@ function openPre(g){
     document.querySelectorAll("#levelPick button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   }));
   const opps=others();
-  const sides=[`<div class="side" style="--pc:${colorOf(me.id)}"><span class="name">Dein Rekord</span><b class="num">${best(myResults(g))!=null?G.fmt(best(myResults(g))):"–"}</b></div>`,
-    ...opps.map(o=>{const t=theirResults(g,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${esc(nameOf(o))} zuletzt</span><b class="num">${t?G.fmt(t.score):"–"}</b>${t?`<span class="muted">Stufe ${t.level}</span>`:""}</div>`})];
+  const mb=bestR(myResults(g));
+  const sides=[`<div class="side" style="--pc:${colorOf(me.id)}"><span class="name">Dein Rekord</span><b class="num">${mb?G.fmt(mb.score)+" "+lvl(mb):"–"}</b></div>`,
+    ...opps.map(o=>{const t=theirResults(g,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${esc(nameOf(o))} zuletzt</span><b class="num">${t?G.fmt(t.score)+" "+lvl(t):"–"}</b></div>`})];
   $("#preVs").className="vs"+(sides.length>2?" multi":""); $("#preVs").innerHTML=sides.join("");
   show("Pre");
 }
@@ -706,8 +834,9 @@ function showResult(r){
     }
   }
   $("#resVerdict").textContent=v.join(" ");
-  const sides=[`<div class="side" style="--pc:${colorOf(me.id)}"><span class="name">Dein Rekord</span><b class="num">${G.fmt(best(myResults(r.game)))}</b></div>`,
-    ...opps.map(o=>{const t=theirResults(r.game,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${esc(nameOf(o))} zuletzt</span><b class="num">${t?G.fmt(t.score):"–"}</b>${t?`<span class="muted">Stufe ${t.level}</span>`:""}</div>`})];
+  const mb=bestR(myResults(r.game));
+  const sides=[`<div class="side" style="--pc:${colorOf(me.id)}"><span class="name">Dein Rekord</span><b class="num">${G.fmt(mb.score)} ${lvl(mb)}</b></div>`,
+    ...opps.map(o=>{const t=theirResults(r.game,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${esc(nameOf(o))} zuletzt</span><b class="num">${t?G.fmt(t.score)+" "+lvl(t):"–"}</b></div>`})];
   $("#resVs").className="vs"+(sides.length>2?" multi":""); $("#resVs").innerHTML=sides.join("");
   show("Result");
 }
@@ -715,7 +844,7 @@ function showResult(r){
 /* ---------- Start ---------- */
 async function boot(){
   const saved=LS.get("me")||{};
-  me.levels=saved.levels||{};
+  me.levels=saved.levels||{}; me.color=saved.color||""; me.avatar=saved.avatar||"";
   show("Who"); $("#whoName").textContent="…";
   // lokale Sicherung zuerst, damit die Seite sofort steht
   const localRes=LS.get("results")||[];
@@ -736,10 +865,10 @@ async function boot(){
     return;
   }
   // Spieler-Dokument laden
-  try{ const s=await db.doc("players/"+me.id).get(); if(s&&s.exists){const d=s.data();me.name=d.name||me.name;me.levels=Object.assign({},d.levels||{},me.levels);} }catch(e){console.warn(e)}
-  try{ db.collection("players").onSnapshot(snap=>{ const p={}; snap.docs.forEach(d=>{p[d.id]=d.data()}); if(me.name)p[me.id]=p[me.id]||{name:me.name,levels:me.levels}; players=p; renderHome(); }, e=>console.warn(e)); }catch(e){console.warn(e)}
+  try{ const s=await db.doc("players/"+me.id).get(); if(s&&s.exists){const d=s.data();me.name=d.name||me.name;me.levels=Object.assign({},d.levels||{},me.levels);me.color=d.color||me.color;me.avatar=d.avatar||me.avatar;} }catch(e){console.warn(e)}
+  try{ db.collection("players").onSnapshot(snap=>{ const p={}; snap.docs.forEach(d=>{p[d.id]=d.data()}); if(me.name)p[me.id]=p[me.id]||{name:me.name,levels:me.levels,color:me.color,avatar:me.avatar}; players=p; render(); }, e=>console.warn(e)); }catch(e){console.warn(e)}
   try{ db.collection("results").onSnapshot(snap=>{ results=snap.docs.map(d=>d.data()).filter(r=>r&&r.ts); renderHome(); }, e=>console.warn(e)); }catch(e){console.warn(e)}
-  if(me.name){players[me.id]=players[me.id]||{name:me.name,levels:me.levels};render();show("Home");} else render();
+  if(me.name){players[me.id]=players[me.id]||{name:me.name,levels:me.levels,color:me.color,avatar:me.avatar};render();show("Home");} else render();
 }
 boot();
 })();
