@@ -63,6 +63,18 @@ window.FIREBASE_CONFIG = {
 .scoreboard .pl.me .n{text-decoration:underline;text-decoration-color:var(--pc);text-underline-offset:4px}
 .lv{font-size:.7rem;font-weight:700;letter-spacing:.04em;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;vertical-align:middle;white-space:nowrap}
 .vs .side b .lv{font-size:.72rem}
+.recs{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:.82rem;min-width:0}
+.rec{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;line-height:1.3;min-width:0}
+.rec .lv{flex:none}
+.rec>span:last-child{min-width:0;overflow-wrap:anywhere}
+.past{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.past .d{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.92rem}
+.past .d .dt{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.past .d .wn{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700;min-width:0}
+.past .d .ct{color:var(--muted);white-space:nowrap}
+.past .d .crown{width:18px;height:18px;fill:var(--gold);flex:none}
+.rec.none{color:var(--muted);font-style:italic}
+.rec.none .lv{opacity:.6}
 .lv-big{font-size:.78rem;background:var(--soft);color:var(--accent);border-color:transparent;margin-left:6px}
 .today .g .w .lv{color:var(--fg);background:var(--surface)}
 .today{gap:12px}
@@ -94,7 +106,6 @@ window.FIREBASE_CONFIG = {
 .whoBtns .btn .av{margin-right:4px}
 .whoBtns{display:flex;gap:12px;flex-wrap:wrap}
 .whoBtns .btn{flex:1 1 160px;border-color:var(--pc)}
-.vs.multi{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .vs .side .name::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--pc,var(--line))}
 
 html,body{height:100%}
@@ -133,8 +144,8 @@ p{margin:0}
 .card .head h3{flex:1}
 .pill{font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--accent);white-space:nowrap}
 .pill.wait{background:transparent;color:var(--muted);border:1px solid var(--line)}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.95rem}
-.vs .side{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;font-size:.95rem}
+.vs .side{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
 .vs .side b{font-size:1.25rem}
 .vs .side .name{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -143,6 +154,8 @@ p{margin:0}
 .levels button{flex:1 1 120px;min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
 .levels button small{font-weight:400;color:var(--muted);font-size:.8rem}
 .levels button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft)}
+.levels button .rk-ok{color:var(--accent);font-weight:700;margin-top:4px}
+.levels button .rk-none{font-style:italic;margin-top:4px}
 
 /* Spielfläche */
 .stage{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:14px;min-height:60vh}
@@ -426,11 +439,19 @@ function renderToday(){
   else if(d.overall.length===1) lead=`${crown}<span>Tagessieger bisher:</span>${avatarOf(d.overall[0])}<b style="color:${colorOf(d.overall[0])}">${esc(nameOf(d.overall[0]))}</b><span class="muted">${d.max} von ${ORDER.length} Kategorien</span>`;
   else lead=`${crown}<span>Gleichstand:</span><b>${d.overall.map(p=>esc(nameOf(p))).join(" & ")}</b><span class="muted">je ${d.max} Kategorien</span>`;
   el.hidden=false;
+  const pastDays=[...new Set(results.map(r=>dayKey(r.ts)))].filter(k=>k<key).sort().reverse();
+  const fmtDay=k=>{const [y,m,dd]=k.split("-").map(Number);return new Date(y,m-1,dd).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})};
+  const past=showPast?`<div class="past">${pastDays.slice(0,30).map(k=>{const w=dayWinners(k);
+      const wn=w.overall.length?w.overall.map(p=>`${avatarOf(p,"sm")}<span>${esc(nameOf(p))}</span>`).join('<span class="muted">&amp;</span>'):'<span class="muted">–</span>';
+      return `<div class="d"><span class="dt">${fmtDay(k)}</span><span class="wn">${crown.replace('class="crown"','class="crown"')}${wn}</span><span class="ct num">${w.max} von ${ORDER.length}</span></div>`}).join("")}${pastDays.length>30?`<p class="muted">… und ${pastDays.length-30} weitere Tage</p>`:""}</div>`:"";
   el.innerHTML=`<div class="cap">Heute · ${new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}</div>
     <div class="lead">${lead}</div>
     <div class="grid">${ORDER.map(g=>{const r=d.byGame[g],G=GAMES[g];
-      return `<div class="g"><span class="muted">${esc(G.name)}</span>${r?`<span class="w" style="--pc:${colorOf(r.player)}">${avatarOf(r.player,"sm")}${esc(nameOf(r.player))} <span class="muted num">${G.fmt(r.score)}</span> ${lvl(r)}</span>`:'<span class="open">noch offen</span>'}</div>`}).join("")}</div>`;
+      return `<div class="g"><span class="muted">${esc(G.name)}</span>${r?`<span class="w" style="--pc:${colorOf(r.player)}">${avatarOf(r.player,"sm")}${esc(nameOf(r.player))} <span class="muted num">${G.fmt(r.score)}</span> ${lvl(r)}</span>`:'<span class="open">noch offen</span>'}</div>`}).join("")}</div>
+    ${pastDays.length?`<div class="row" style="justify-content:space-between"><span class="cap" style="margin:0">Frühere Tagessieger</span><button class="btn ghost" id="togglePast">${showPast?"Ausblenden":pastDays.length+" Tag"+(pastDays.length>1?"e":"")+" anzeigen"}</button></div>${past}`:""}`;
+  const tp=$("#togglePast"); if(tp)tp.addEventListener("click",()=>{showPast=!showPast;renderToday()});
 }
+let showPast=false;
 function tally(){
   const w={}; Object.keys(players).forEach(id=>w[id]=0);
   for(const g of ORDER){
@@ -461,6 +482,10 @@ const nameOf=id=>(players[id]&&players[id].name)||"Mitspieler";
 function bestR(list){if(!list.length)return null;const G=GAMES[list[0].game]||{};let b=null;list.forEach(r=>{if(!b||isBetter(G,r.score,b.score))b=r});return b}
 function best(list){const b=bestR(list);return b?b.score:null}
 const lvl=r=>r?`<small class="lv">St. ${r.level}</small>`:"";
+const bestAt=(list,level)=>bestR(list.filter(r=>r.level===level));
+function recordRows(G,list){ // Rekorde je Stufe, ungespielte Stufen als "noch nicht gespielt"
+  return `<span class="recs">${[1,2,3].map(l=>{const b=bestAt(list,l);return `<span class="rec${b?"":" none"}"><span class="lv">St. ${l}</span>${b?`<span class="num">${G.fmt(b.score)}</span>`:`<span>noch nicht gespielt</span>`}</span>`}).join("")}</span>`;
+}
 function avg(list){if(!list.length)return null;return list.reduce((s,r)=>s+r.score,0)/list.length}
 
 async function saveResult(r){
@@ -481,7 +506,7 @@ function renderHome(){
     const turn=newer.length>0;
     if(turn)myTurn.push(G.name);
     const pill=!opps.length?"":turn?'<span class="pill">Du bist dran</span>':lastM?'<span class="pill wait">Du hast vorgelegt</span>':"";
-    const side=(id,label,list)=>{const b=bestR(list);return `<div class="side" style="--pc:${colorOf(id)}"><span class="name">${avatarOf(id,"sm")}${esc(label)}</span><b class="num">${list[0]?G.fmt(list[0].score)+" "+lvl(list[0]):"–"}</b><span class="muted">Rekord ${b?G.fmt(b.score)+" "+lvl(b):"–"}</span></div>`};
+    const side=(id,label,list)=>`<div class="side" style="--pc:${colorOf(id)}"><span class="name">${avatarOf(id,"sm")}${esc(label)}</span><b class="num">${list[0]?G.fmt(list[0].score)+" "+lvl(list[0]):"–"}</b>${recordRows(G,list)}</div>`;
     const sides=[side(me.id,me.name||"Ich",mine),...opps.map(o=>side(o,nameOf(o),theirResults(g,o)))];
     if(!opps.length)sides.push('<div class="side"><span class="name">Mitspieler</span><b>–</b><span class="muted">noch niemand</span></div>');
     return `<button class="card${turn?" turn":""}" data-game="${g}">
@@ -521,15 +546,13 @@ function openPre(g){
   currentGame=g; const G=GAMES[g];
   currentLevel=(me.levels&&me.levels[g])||1;
   $("#preTitle").textContent=G.name; $("#preDesc").textContent=G.desc;
-  $("#levelPick").innerHTML=G.levels.map((l,i)=>`<button aria-pressed="${i+1===currentLevel}" data-l="${i+1}">Stufe ${i+1}<small>${esc(l)}</small></button>`).join("");
+  $("#levelPick").innerHTML=G.levels.map((l,i)=>{const b=bestAt(myResults(g),i+1);return `<button aria-pressed="${i+1===currentLevel}" data-l="${i+1}">Stufe ${i+1}<small>${esc(l)}</small><small class="${b?"rk-ok":"rk-none"}">${b?"Rekord "+G.fmt(b.score):"noch nicht gespielt"}</small></button>`}).join("");
   document.querySelectorAll("#levelPick button").forEach(b=>b.addEventListener("click",()=>{
     currentLevel=+b.dataset.l; me.levels[g]=currentLevel; persistPlayer();
     document.querySelectorAll("#levelPick button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   }));
   const opps=others();
-  const mb=bestR(myResults(g));
-  const sides=[`<div class="side" style="--pc:${colorOf(me.id)}"><span class="name">Dein Rekord</span><b class="num">${mb?G.fmt(mb.score)+" "+lvl(mb):"–"}</b></div>`,
-    ...opps.map(o=>{const t=theirResults(g,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${esc(nameOf(o))} zuletzt</span><b class="num">${t?G.fmt(t.score)+" "+lvl(t):"–"}</b></div>`})];
+  const sides=opps.map(o=>{const t=theirResults(g,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${avatarOf(o,"sm")}${esc(nameOf(o))}</span><b class="num">${t?G.fmt(t.score)+" "+lvl(t):"–"}</b>${recordRows(G,theirResults(g,o))}</div>`});
   $("#preVs").className="vs"+(sides.length>2?" multi":""); $("#preVs").innerHTML=sides.join("");
   show("Pre");
 }
@@ -814,13 +837,13 @@ function showResult(r){
   $("#resGame").textContent=G.name+" · Stufe "+r.level;
   $("#resScore").textContent=G.fmt(r.score);
   $("#resDetail").textContent=r.detail;
-  const mine=myResults(r.game).filter(x=>x.id!==r.id);
+  const mine=myResults(r.game).filter(x=>x.id!==r.id&&x.level===r.level);
   const prev=avg(mine.slice(0,5));
   const bestBefore=best(mine);
   const opps=others();
   let v=[];
-  if(bestBefore==null)v.push("Deine erste Runde in diesem Spiel.");
-  else if(isBetter(G,r.score,bestBefore))v.push("Neuer persönlicher Rekord!");
+  if(bestBefore==null)v.push("Deine erste Runde auf Stufe "+r.level+" in diesem Spiel.");
+  else if(isBetter(G,r.score,bestBefore))v.push("Neuer persönlicher Rekord auf Stufe "+r.level+"!");
   else if(prev!=null){const d=Math.round(impr(G,prev,r.score)*100);v.push(d>0?d+" % besser als dein Schnitt der letzten Runden.":d<0?Math.abs(d)+" % unter deinem Schnitt – das ist normal, es schwankt.":"Genau auf deinem Schnitt.");}
   if(opps.length){
     const list=results.filter(x=>x.game===r.game).sort((a,b)=>a.ts-b.ts);
@@ -834,9 +857,9 @@ function showResult(r){
     }
   }
   $("#resVerdict").textContent=v.join(" ");
-  const mb=bestR(myResults(r.game));
-  const sides=[`<div class="side" style="--pc:${colorOf(me.id)}"><span class="name">Dein Rekord</span><b class="num">${G.fmt(mb.score)} ${lvl(mb)}</b></div>`,
-    ...opps.map(o=>{const t=theirResults(r.game,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${esc(nameOf(o))} zuletzt</span><b class="num">${t?G.fmt(t.score)+" "+lvl(t):"–"}</b></div>`})];
+  const mb=bestAt(myResults(r.game),r.level);
+  const sides=[`<div class="side" style="--pc:${colorOf(me.id)}"><span class="name">${avatarOf(me.id,"sm")}Dein Rekord auf Stufe ${r.level}</span><b class="num">${G.fmt(mb.score)}</b>${recordRows(G,myResults(r.game))}</div>`,
+    ...opps.map(o=>{const t=theirResults(r.game,o)[0];return `<div class="side" style="--pc:${colorOf(o)}"><span class="name">${avatarOf(o,"sm")}${esc(nameOf(o))}</span><b class="num">${t?G.fmt(t.score)+" "+lvl(t):"–"}</b>${recordRows(G,theirResults(r.game,o))}</div>`})];
   $("#resVs").className="vs"+(sides.length>2?" multi":""); $("#resVs").innerHTML=sides.join("");
   show("Result");
 }
