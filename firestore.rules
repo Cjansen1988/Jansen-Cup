@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Spieler: Name + Stufen. Jeder darf lesen und schreiben, aber nur sinnvolle Daten.
+    match /players/{playerId} {
+      allow read: if true;
+      allow write: if request.resource.data.name is string
+                   && request.resource.data.name.size() > 0
+                   && request.resource.data.name.size() <= 24;
+    }
+
+    // Ergebnisse: dürfen angelegt, aber nicht nachträglich geändert oder gelöscht werden.
+    match /results/{resultId} {
+      allow read: if true;
+      allow create: if request.resource.data.player is string
+                    && request.resource.data.game is string
+                    && request.resource.data.level is int
+                    && request.resource.data.score is number
+                    && request.resource.data.ts is number;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
