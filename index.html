@@ -83,8 +83,10 @@ window.FIREBASE_CONFIG = {
 .today .lead b{font-family:var(--display);font-size:1.3rem}
 .today .crown{width:28px;height:28px;flex:none;fill:var(--gold)}
 .today .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
-.today .g{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.95rem;min-width:0}
-.today .g .w{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today .g{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.95rem;min-width:0}
+.today .g>.muted:first-child{font-size:.8rem;letter-spacing:.04em;text-transform:uppercase}
+.today .g .w{font-weight:700;flex-wrap:wrap;row-gap:2px;min-width:0}
+.today .g .w .num{font-weight:400;white-space:nowrap}
 .today .g .w::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--pc,var(--line))}
 .today .g .open{color:var(--muted)}
 .scoreboard .pl small.crowns{color:var(--gold);font-weight:700}
