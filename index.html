@@ -456,6 +456,11 @@ function renderToday(){
   const tp=$("#togglePast"); if(tp)tp.addEventListener("click",()=>{showPast=!showPast;renderToday()});
 }
 let showPast=false;
+/* Tageswechsel: Seite bleibt oft offen liegen – bei neuem Datum (und wenn das Tablet wieder aufwacht) neu zeichnen */
+let lastDay=dayKey(Date.now());
+function checkDay(){ const k=dayKey(Date.now()); if(k!==lastDay){ lastDay=k; if(!$("#viewHome").hidden)renderHome(); } }
+setInterval(checkDay,30000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkDay(); if(!$("#viewHome").hidden)renderHome(); } });
 function tally(){
   const w={}; Object.keys(players).forEach(id=>w[id]=0);
   for(const g of ORDER){
