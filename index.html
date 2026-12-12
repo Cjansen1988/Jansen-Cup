@@ -515,7 +515,9 @@ function renderHome(){
     const turn=newer.length>0;
     if(turn)myTurn.push(G.name);
     const pill=!opps.length?"":turn?'<span class="pill">Du bist dran</span>':lastM?'<span class="pill wait">Du hast vorgelegt</span>':"";
-    const side=(id,label,list)=>`<div class="side" style="--pc:${colorOf(id)}"><span class="name">${avatarOf(id,"sm")}${esc(label)}</span><b class="num">${list[0]?G.fmt(list[0].score)+" "+lvl(list[0]):"–"}</b>${recordRows(G,list)}</div>`;
+    const todayKey=dayKey(Date.now());
+    const side=(id,label,list)=>{const t=bestR(list.filter(r=>dayKey(r.ts)===todayKey));
+      return `<div class="side" style="--pc:${colorOf(id)}"><span class="name">${avatarOf(id,"sm")}${esc(label)}</span><span class="muted" style="font-size:.8rem">Heute</span><b class="num">${t?G.fmt(t.score)+" "+lvl(t):'<span class="muted" style="font-weight:400;font-size:.9rem;font-style:italic">noch nicht gespielt</span>'}</b>${recordRows(G,list)}</div>`};
     const sides=[side(me.id,me.name||"Ich",mine),...opps.map(o=>side(o,nameOf(o),theirResults(g,o)))];
     if(!opps.length)sides.push('<div class="side"><span class="name">Mitspieler</span><b>–</b><span class="muted">noch niemand</span></div>');
     return `<button class="card${turn?" turn":""}" data-game="${g}">
