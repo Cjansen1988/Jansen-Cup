@@ -915,12 +915,20 @@ async function startTraining(t,level){
   await new Promise(res=>{$("#readyBtn").addEventListener("click",res,{once:true})});
   while(!cancelled){
     arena.innerHTML=""; setProg(0);
+    const t0=performance.now();
     const ok=await TRUN[t](ctx);
     if(cancelled||!ok)break;
+    const secs=(performance.now()-t0)/1000;
     rounds++; const k="train_"+dayKey(Date.now()); LS.set(k,(LS.get(k)||0)+1);
+    // eigene Zeiten je Übung und Stufe nur auf diesem Gerät merken (kein Vergleich mit anderen)
+    const tk="traintimes_"+t+"_"+level, prevTimes=LS.get(tk)||[]; const bestPrev=prevTimes.length?Math.min(...prevTimes):null;
+    LS.set(tk,[...prevTimes,secs].slice(-50));
+    const fmtS=s=>s>=60?Math.floor(s/60)+" min "+Math.round(s%60)+" s":s.toFixed(1)+" s";
+    const timeLine=`<p style="font-size:1.3rem">Deine Zeit: <b class="num">${fmtS(secs)}</b></p>`+
+      (bestPrev==null?`<p class="muted">Erste Runde auf dieser Stufe – das ist dein Ausgangswert.</p>`:secs<bestPrev?`<p style="color:var(--accent);font-weight:700">Deine bisher schnellste Runde auf dieser Stufe.</p>`:`<p class="muted">Deine schnellste bisher: ${fmtS(bestPrev)}. Tempo ist hier Nebensache.</p>`);
     setStatus("Geschafft!", rounds+" Runde"+(rounds>1?"n":"")); setProg(1);
     arena.style.gridTemplateColumns="1fr";
-    arena.innerHTML=`<div class="ready"><div class="count" style="font-size:clamp(2rem,8vmin,4rem)">Geschafft</div><p class="muted">${esc(ok.detail||"")}</p>
+    arena.innerHTML=`<div class="ready"><div class="count" style="font-size:clamp(2rem,8vmin,4rem)">Geschafft</div>${timeLine}<p class="muted">${esc(ok.detail||"")}</p>
       <div class="row" style="justify-content:center"><button class="btn primary big" id="nextRound">Noch eine</button><button class="btn big" id="stopTrain">Beenden</button></div></div>`;
     const again=await new Promise(res=>{$("#nextRound").addEventListener("click",()=>res(true),{once:true});$("#stopTrain").addEventListener("click",()=>res(false),{once:true})});
     if(!again)break;
