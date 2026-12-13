@@ -177,6 +177,18 @@ p{margin:0}
 .shape{width:55%;height:55%;display:block}
 @media (prefers-reduced-motion:reduce){.tile.miss{animation:none}.field{transition:none}}
 
+.training{border-style:dashed}
+.training .card{background:var(--bg)}
+.training .card p{font-size:.92rem}
+.tile.small{font-size:clamp(.9rem,3.2vmin,1.5rem);border-radius:8px;border-width:1px}
+.tile.found{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.tile.sym svg{width:60%;height:60%;fill:var(--fg)}
+.tile.sym.found svg{fill:var(--accent)}
+.tile.pat svg{width:88%;height:88%}
+.tile.pat.pick{border-color:var(--accent);background:var(--soft)}
+.target{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.target .big{font-size:1.8rem;font-family:var(--display)}
+.target svg{width:34px;height:34px;fill:var(--fg)}
 .ready{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;min-height:50vh;padding:16px}
 .ready .count{font-family:var(--display);font-weight:900;font-size:clamp(4rem,20vmin,9rem);line-height:1;color:var(--accent)}
 .progress{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
@@ -240,6 +252,13 @@ label{font-weight:700}
     <div id="turnBanner" class="verdict" hidden></div>
     <div class="panel today" id="today" hidden></div>
     <div class="cards" id="gameCards"></div>
+    <div class="panel training">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><h3>Training · nur für dich</h3><p class="muted" style="font-size:.95rem">Ohne Wertung, ohne Gegner, so oft du willst. Tempo spielt keine Rolle.</p></div>
+        <span class="pill wait" id="trainCount" hidden></span>
+      </div>
+      <div class="cards" id="trainCards"></div>
+    </div>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h3>Letzte Runden</h3><button class="btn ghost" id="toggleHist">Alle anzeigen</button></div>
       <div class="history" id="history"><p class="muted">Noch keine Runden gespielt. Such dir oben ein Spiel aus.</p></div>
@@ -316,6 +335,18 @@ const GAMES={
     levels:["Wenige Formen","Mehr Formen","Viele, ähnliche Farben"],fmt:v=>(v/1000).toFixed(1)+" s"}
 };
 const ORDER=["reaktion","pfeile","farbwort","zahlen","andere","zaehlen","memory","merkfolge"];
+/* Training: ohne Wertung, nur für einen selbst */
+const TRAIN={
+  zahlensuche:{name:"Zahlensuche",desc:"Im Zahlenfeld alle Zahlen der gesuchten Sorte antippen. Lass dir Zeit, es gibt keine Uhr.",
+    levels:["6 × 6","8 × 8","10 × 10"]},
+  symbolsuche:{name:"Symbolsuche",desc:"Ein Feld voller Symbole. Tippe nur das gesuchte Symbol an und übersieh die anderen bewusst.",
+    levels:["5 × 5, 4 Symbole","7 × 7, 6 Symbole","9 × 9, 8 Symbole"]},
+  muster:{name:"Musterpaare",desc:"Mehrere ähnliche Muster – genau zwei sind gleich. Finde das Paar und tippe beide an.",
+    levels:["6 Muster","9 Muster","12 Muster, sehr ähnlich"]},
+  folge:{name:"Zahlenfolge",desc:"Tippe die Zahlen der Reihe nach, von 1 bis zum Ende. Ruhig und konzentriert.",
+    levels:["1 bis 10","1 bis 25","1 bis 100"]}
+};
+const TORDER=["zahlensuche","symbolsuche","muster","folge"];
 // Für die meisten Spiele ist weniger besser (Zeit); bei hi:true ist mehr besser.
 const isBetter=(G,a,b)=>G.hi?a>b:a<b;
 const impr=(G,mp,score)=>!mp?0:(G.hi?(score-mp)/mp:(mp-score)/mp);
@@ -527,6 +558,10 @@ function renderHome(){
   }).join("");
   $("#gameCards").innerHTML=cards;
   document.querySelectorAll("#gameCards .card").forEach(c=>c.addEventListener("click",()=>openPre(c.dataset.game)));
+  // Training
+  $("#trainCards").innerHTML=TORDER.map(t=>`<button class="card" data-train="${t}"><div class="head"><h3>${esc(TRAIN[t].name)}</h3></div><p class="muted">${esc(TRAIN[t].desc)}</p></button>`).join("");
+  document.querySelectorAll("#trainCards .card").forEach(c=>c.addEventListener("click",()=>openPre(c.dataset.train,true)));
+  const tc=LS.get("train_"+dayKey(Date.now()))||0; $("#trainCount").hidden=!tc; $("#trainCount").textContent="Heute "+tc+" Übung"+(tc===1?"":"en");
   $("#whoChip").style.setProperty("--pc",colorOf(me.id));
   const sb=$("#scoreboard");
   if(opps.length){ const w=tally(), cr=crownsAll(); sb.hidden=false;
@@ -553,11 +588,22 @@ function renderHome(){
 $("#toggleHist").addEventListener("click",()=>{showAll=!showAll;renderHome()});
 
 /* ---------- Vor dem Spiel ---------- */
-function openPre(g){
-  currentGame=g; const G=GAMES[g];
-  currentLevel=(me.levels&&me.levels[g])||1;
+let currentSolo=false;
+function openPre(g,solo){
+  currentGame=g; currentSolo=!!solo; const G=solo?TRAIN[g]:GAMES[g];
+  const key=solo?"t_"+g:g;
+  currentLevel=(me.levels&&me.levels[key])||1;
   $("#preTitle").textContent=G.name; $("#preDesc").textContent=G.desc;
-  $("#levelPick").innerHTML=G.levels.map((l,i)=>{const b=bestAt(myResults(g),i+1);return `<button aria-pressed="${i+1===currentLevel}" data-l="${i+1}">Stufe ${i+1}<small>${esc(l)}</small><small class="${b?"rk-ok":"rk-none"}">${b?"Rekord "+G.fmt(b.score):"noch nicht gespielt"}</small></button>`}).join("");
+  $("#levelPick").innerHTML=G.levels.map((l,i)=>{const b=solo?null:bestAt(myResults(g),i+1);return `<button aria-pressed="${i+1===currentLevel}" data-l="${i+1}">Stufe ${i+1}<small>${esc(l)}</small>${solo?"":`<small class="${b?"rk-ok":"rk-none"}">${b?"Rekord "+G.fmt(b.score):"noch nicht gespielt"}</small>`}</button>`}).join("");
+  if(solo){
+    document.querySelectorAll("#levelPick button").forEach(b=>b.addEventListener("click",()=>{
+      currentLevel=+b.dataset.l; me.levels[key]=currentLevel; persistPlayer();
+      document.querySelectorAll("#levelPick button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    }));
+    $("#preVs").className="vs"; $("#preVs").innerHTML=`<p class="muted">Ohne Wertung – nichts davon landet in der Rangliste.</p>`;
+    $("#startBtn").textContent="Übung starten"; show("Pre"); return;
+  }
+  $("#startBtn").textContent="Runde starten";
   document.querySelectorAll("#levelPick button").forEach(b=>b.addEventListener("click",()=>{
     currentLevel=+b.dataset.l; me.levels[g]=currentLevel; persistPlayer();
     document.querySelectorAll("#levelPick button").forEach(x=>x.setAttribute("aria-pressed",x===b));
@@ -567,9 +613,9 @@ function openPre(g){
   $("#preVs").className="vs"+(sides.length>2?" multi":""); $("#preVs").innerHTML=sides.join("");
   show("Pre");
 }
-$("#startBtn").addEventListener("click",()=>startGame(currentGame,currentLevel));
+$("#startBtn").addEventListener("click",()=>currentSolo?startTraining(currentGame,currentLevel):startGame(currentGame,currentLevel));
 $("#againBtn").addEventListener("click",()=>startGame(currentGame,currentLevel));
-$("#abortBtn").addEventListener("click",()=>{if(abort)abort();show("Home");renderHome()});
+$("#abortBtn").addEventListener("click",()=>{if(abort)abort();abort=null;$("#abortBtn").textContent="Abbrechen";show("Home");renderHome()});
 
 /* ---------- Spiel-Rahmen ---------- */
 const arena=$("#arena");
@@ -854,6 +900,105 @@ RUN.zaehlen=async function(ctx){
     sum+=performance.now()-t0; setProg((r+1)/rounds);
   }
   return {score:sum,detail:rounds+" Bilder"+(errors?", "+errors+" Fehler (+3 s je Fehler)":"")};
+};
+
+/* ---------- Training (ohne Wertung, endlos) ---------- */
+const TRUN={};
+async function startTraining(t,level){
+  show("Game"); arena.innerHTML=""; setProg(0); $("#abortBtn").textContent="Beenden";
+  let cancelled=false; abort=()=>{cancelled=true};
+  const ctx={level,cancelled:()=>cancelled};
+  const T=TRAIN[t]; let rounds=0;
+  setStatus(T.name+" · Stufe "+level,"");
+  arena.style.gridTemplateColumns="1fr";
+  arena.innerHTML=`<div class="ready"><p class="muted" style="max-width:34rem">${esc(T.desc)}</p><p class="muted">Stufe ${level}: ${esc(T.levels[level-1])}</p><button class="btn primary big" id="readyBtn" style="min-width:min(100%,320px)">Ich bin bereit</button></div>`;
+  await new Promise(res=>{$("#readyBtn").addEventListener("click",res,{once:true})});
+  while(!cancelled){
+    arena.innerHTML=""; setProg(0);
+    const ok=await TRUN[t](ctx);
+    if(cancelled||!ok)break;
+    rounds++; const k="train_"+dayKey(Date.now()); LS.set(k,(LS.get(k)||0)+1);
+    setStatus("Geschafft!", rounds+" Runde"+(rounds>1?"n":"")); setProg(1);
+    arena.style.gridTemplateColumns="1fr";
+    arena.innerHTML=`<div class="ready"><div class="count" style="font-size:clamp(2rem,8vmin,4rem)">Geschafft</div><p class="muted">${esc(ok.detail||"")}</p>
+      <div class="row" style="justify-content:center"><button class="btn primary big" id="nextRound">Noch eine</button><button class="btn big" id="stopTrain">Beenden</button></div></div>`;
+    const again=await new Promise(res=>{$("#nextRound").addEventListener("click",()=>res(true),{once:true});$("#stopTrain").addEventListener("click",()=>res(false),{once:true})});
+    if(!again)break;
+  }
+  abort=null; $("#abortBtn").textContent="Abbrechen"; show("Home"); renderHome();
+}
+const tapGrid=(sel,onTap)=>{const h=e=>{const t=e.target.closest(sel);if(t)onTap(t)};arena.addEventListener("click",h);return()=>arena.removeEventListener("click",h)};
+function waitAllFound(ctx,total,sel,isTarget){ // Suchaufgaben: alle Ziele antippen
+  return new Promise(res=>{let found=0,errors=0;
+    const off=tapGrid(sel,t=>{ if(ctx.cancelled()){off();return res(null)} if(t.classList.contains("found"))return;
+      if(isTarget(t)){t.classList.add("found");found++;setProg(found/total);setStatus(found<total?"Weiter so.":"Alle gefunden!",found+" / "+total);
+        if(found===total){off();setTimeout(()=>res({detail:total+" gefunden"+(errors?", "+errors+" daneben":"")}),500)}}
+      else{errors++;t.classList.remove("miss");void t.offsetWidth;t.classList.add("miss");setStatus("Das ist ein anderes.",found+" / "+total)} });
+  });
+}
+TRUN.zahlensuche=async function(ctx){
+  const n=[6,8,10][ctx.level-1], target=rnd(1,9), total=Math.max(4,Math.round(n*n*0.12));
+  const cells=Array.from({length:n*n},()=>{let d;do{d=rnd(1,9)}while(d===target);return d});
+  shuffle(Array.from({length:n*n},(_,i)=>i)).slice(0,total).forEach(i=>cells[i]=target);
+  arena.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  arena.innerHTML=cells.map(d=>`<button class="tile small num" data-v="${d}">${d}</button>`).join("");
+  setStatus(`Tippe alle ${target}`,"0 / "+total);
+  $("#gStatus").innerHTML=`<span class="target">Tippe alle <span class="big">${target}</span></span>`;
+  return waitAllFound(ctx,total,".tile",t=>+t.dataset.v===target);
+};
+TRUN.symbolsuche=async function(ctx){
+  const n=[5,7,9][ctx.level-1], kinds=shuffle(SHAPES.slice()).slice(0,[4,6,8][ctx.level-1]);
+  const target=kinds[0], total=Math.max(4,Math.round(n*n*0.14));
+  const cells=Array.from({length:n*n},()=>kinds[rnd(1,kinds.length-1)]);
+  shuffle(Array.from({length:n*n},(_,i)=>i)).slice(0,total).forEach(i=>cells[i]=target);
+  arena.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  arena.innerHTML=cells.map(s=>`<button class="tile small sym" data-v="${s}">${shapeSVG(s,"currentColor")}</button>`).join("");
+  $("#gStatus").innerHTML=`<span class="target">Tippe alle ${shapeSVG(target,"currentColor")}</span>`; $("#gMeta").textContent="0 / "+total;
+  return waitAllFound(ctx,total,".tile",t=>t.dataset.v===target);
+};
+function rosette(p){ // Muster aus wenigen Parametern
+  const petals=[],step=360/p.n;
+  for(let i=0;i<p.n;i++)petals.push(`<ellipse cx="50" cy="${50-p.r}" rx="${p.w}" ry="${p.r*0.9}" transform="rotate(${i*step+p.rot} 50 50)" fill="none" stroke="currentColor" stroke-width="2.2"/>`);
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" style="color:var(--fg)">${petals.join("")}<circle cx="50" cy="50" r="${p.core}" fill="none" stroke="currentColor" stroke-width="2.2"/>${p.ring?`<circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="${p.ring}"/>`:""}</svg>`;
+}
+TRUN.muster=async function(ctx){
+  const k=[6,9,12][ctx.level-1], cols=k===6?3:k===9?3:4, fine=ctx.level===3;
+  const base={n:rnd(5,9),r:rnd(20,28),w:rnd(7,12),rot:0,core:rnd(6,12),ring:Math.random()<0.5?"4 4":""};
+  const variants=[]; const seen=new Set();
+  while(variants.length<k-1){
+    const v={...base};
+    const which=rnd(0,fine?3:2);
+    if(which===0)v.n=base.n+(Math.random()<0.5?-1:1);
+    else if(which===1)v.core=base.core+(Math.random()<0.5?-4:4);
+    else if(which===2)v.ring=base.ring?"":"4 4";
+    else v.w=base.w+(Math.random()<0.5?-3:3);
+    if(!fine&&Math.random()<0.5)v.w=base.w+(Math.random()<0.5?-3:3);
+    const key=JSON.stringify(v); if(seen.has(key)||key===JSON.stringify(base))continue; seen.add(key); variants.push(v);
+  }
+  const items=shuffle([{p:base,pair:true},{p:base,pair:true},...variants.map(p=>({p,pair:false}))]);
+  arena.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  arena.innerHTML=items.map((it,i)=>`<button class="tile pat" data-i="${i}" data-p="${it.pair?1:0}">${rosette(it.p)}</button>`).join("");
+  setStatus("Zwei Muster sind gleich. Tippe beide an.","");
+  return new Promise(res=>{let pick=null,errors=0;
+    const off=tapGrid(".tile",t=>{ if(ctx.cancelled()){off();return res(null)}
+      if(!pick){pick=t;t.classList.add("pick");return}
+      if(t===pick){t.classList.remove("pick");pick=null;return}
+      if(t.dataset.p==="1"&&pick.dataset.p==="1"){t.classList.add("pick","found");pick.classList.add("found");off();setProg(1);setStatus("Richtig, das ist das Paar!");setTimeout(()=>res({detail:errors?errors+" Fehlversuch"+(errors>1?"e":""):"Auf Anhieb gefunden"}),600)}
+      else{errors++;[t,pick].forEach(x=>{x.classList.remove("miss","pick");void x.offsetWidth;x.classList.add("miss")});pick=null;setStatus("Die beiden sind nicht gleich. Schau noch einmal.")} });
+  });
+};
+TRUN.folge=async function(ctx){
+  const N=[10,25,100][ctx.level-1], cols=N===10?5:N===25?5:10;
+  const order=shuffle(Array.from({length:N},(_,i)=>i+1));
+  arena.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  arena.innerHTML=order.map(v=>`<button class="tile ${N>25?"small":""} num" data-v="${v}">${v}</button>`).join("");
+  let next=1,errors=0; setStatus("Tippe auf die 1.","0 / "+N);
+  return new Promise(res=>{
+    const off=tapGrid(".tile",t=>{ if(ctx.cancelled()){off();return res(null)}
+      if(+t.dataset.v===next){t.classList.add("done");next++;setProg((next-1)/N);
+        if(next>N){off();res({detail:N+" Zahlen"+(errors?", "+errors+" daneben":"")})} else setStatus("Jetzt die "+next+".",(next-1)+" / "+N);}
+      else{errors++;t.classList.remove("miss");void t.offsetWidth;t.classList.add("miss")} });
+  });
 };
 
 /* ---------- Ergebnis ---------- */
