@@ -189,6 +189,27 @@ p{margin:0}
 .target{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .target .big{font-size:1.8rem;font-family:var(--display)}
 .target svg{width:34px;height:34px;fill:var(--fg)}
+/* Fläche für Blickfeld-Übungen */
+.canvas{position:relative;width:100%;min-height:62vh;border-radius:16px;background:var(--bg);border:2px solid var(--line);overflow:hidden;touch-action:manipulation}
+.canvas .mid{position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed var(--line);opacity:.6;pointer-events:none}
+.canvas .it{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;border-radius:50%;background:transparent;border:0;padding:0}
+.canvas .it svg{width:100%;height:100%;fill:var(--fg)}
+.canvas .it.hit svg{fill:var(--accent)}
+.canvas .it.miss{animation:shake .25s}
+.canvas .it.missed{outline:3px solid var(--stop);outline-offset:4px;border-radius:50%}
+.canvas .it.missed svg{fill:var(--stop)}
+.canvas .dot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:var(--accent);border:0;box-shadow:0 0 0 6px var(--soft)}
+.canvas .line{position:absolute;height:6px;background:var(--fg);border-radius:3px;transform:translateY(-50%)}
+.canvas .mark{position:absolute;width:4px;height:44px;background:var(--accent);transform:translate(-50%,-50%);border-radius:2px}
+.canvas .truth{position:absolute;width:2px;height:60px;background:var(--stop);transform:translate(-50%,-50%);opacity:.8}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,520px)}
+.sides .s{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.sides .s .cap{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.sides .s b{font-size:1.5rem;font-family:var(--display)}
+.sides .s.bad{border-color:var(--stop)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.rows .ln{display:flex;gap:6px;align-items:center}
+.rows .ln .tile{flex:1;aspect-ratio:auto;min-height:52px;font-size:1.1rem;border-radius:8px}
 .ready{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;min-height:50vh;padding:16px}
 .ready .count{font-family:var(--display);font-weight:900;font-size:clamp(4rem,20vmin,9rem);line-height:1;color:var(--accent)}
 .progress{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
@@ -258,6 +279,8 @@ label{font-weight:700}
         <span class="pill wait" id="trainCount" hidden></span>
       </div>
       <div class="cards" id="trainCards"></div>
+      <div style="margin-top:8px"><h3 style="font-size:1rem">Blickfeld &amp; Neglect</h3><p class="muted" style="font-size:.92rem">Übungen, die die ganze Fläche nutzen und am Ende getrennt für links und rechts zurückmelden. Besprich mit der Therapie, welche davon sinnvoll sind.</p></div>
+      <div class="cards" id="neglectCards"></div>
     </div>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h3>Letzte Runden</h3><button class="btn ghost" id="toggleHist">Alle anzeigen</button></div>
@@ -344,9 +367,19 @@ const TRAIN={
   muster:{name:"Musterpaare",desc:"Mehrere ähnliche Muster – genau zwei sind gleich. Finde das Paar und tippe beide an.",
     levels:["6 Muster","9 Muster","12 Muster, sehr ähnlich"]},
   folge:{name:"Zahlenfolge",desc:"Tippe die Zahlen der Reihe nach, von 1 bis zum Ende. Ruhig und konzentriert.",
-    levels:["1 bis 10","1 bis 25","1 bis 100"]}
+    levels:["1 bis 10","1 bis 25","1 bis 100"]},
+  /* Neglect / Blickfeld: Rückmeldung immer getrennt nach linker und rechter Hälfte */
+  streichen:{name:"Sterne streichen",neglect:true,desc:"Über die ganze Fläche verteilt liegen Sterne zwischen anderen Formen. Tippe jeden Stern an. Wenn du glaubst, alle zu haben, drücke „Fertig“ – dann siehst du, ob auf einer Seite welche übrig sind.",
+    levels:["Wenige, groß","Mehr Sterne","Viele, dicht"]},
+  mitte:{name:"Mitte finden",neglect:true,desc:"Eine Linie – tippe genau auf ihre Mitte. Danach siehst du, ob du eher nach links oder rechts danebenliegst. 5 Linien pro Runde.",
+    levels:["Lange Linien","Verschiedene Längen","Kurz und versetzt"]},
+  blick:{name:"Blick nach links",neglect:true,desc:"Ein Punkt taucht irgendwo auf der Fläche auf, oft am linken Rand. Tippe ihn an, sobald du ihn siehst. Am Ende siehst du, wie schnell du links und rechts warst.",
+    levels:["Großer Punkt","Kleinerer Punkt","Klein, mit Ablenkung"]},
+  zeilen:{name:"Zeilenanfang",neglect:true,desc:"Mehrere Zeilen mit Zahlen. Tippe in jeder Zeile die erste Zahl ganz links an – so wie man eine Buchseite beginnt.",
+    levels:["4 Zeilen","6 Zeilen","8 Zeilen, lange Zeilen"]}
 };
 const TORDER=["zahlensuche","symbolsuche","muster","folge"];
+const NORDER=["streichen","mitte","blick","zeilen"];
 // Für die meisten Spiele ist weniger besser (Zeit); bei hi:true ist mehr besser.
 const isBetter=(G,a,b)=>G.hi?a>b:a<b;
 const impr=(G,mp,score)=>!mp?0:(G.hi?(score-mp)/mp:(mp-score)/mp);
@@ -561,6 +594,8 @@ function renderHome(){
   // Training
   $("#trainCards").innerHTML=TORDER.map(t=>`<button class="card" data-train="${t}"><div class="head"><h3>${esc(TRAIN[t].name)}</h3></div><p class="muted">${esc(TRAIN[t].desc)}</p></button>`).join("");
   document.querySelectorAll("#trainCards .card").forEach(c=>c.addEventListener("click",()=>openPre(c.dataset.train,true)));
+  $("#neglectCards").innerHTML=NORDER.map(t=>`<button class="card" data-train="${t}"><div class="head"><h3>${esc(TRAIN[t].name)}</h3></div><p class="muted">${esc(TRAIN[t].desc)}</p></button>`).join("");
+  document.querySelectorAll("#neglectCards .card").forEach(c=>c.addEventListener("click",()=>openPre(c.dataset.train,true)));
   const tc=LS.get("train_"+dayKey(Date.now()))||0; $("#trainCount").hidden=!tc; $("#trainCount").textContent="Heute "+tc+" Übung"+(tc===1?"":"en");
   $("#whoChip").style.setProperty("--pc",colorOf(me.id));
   const sb=$("#scoreboard");
@@ -1006,6 +1041,95 @@ TRUN.folge=async function(ctx){
       if(+t.dataset.v===next){t.classList.add("done");next++;setProg((next-1)/N);
         if(next>N){off();res({detail:N+" Zahlen"+(errors?", "+errors+" daneben":"")})} else setStatus("Jetzt die "+next+".",(next-1)+" / "+N);}
       else{errors++;t.classList.remove("miss");void t.offsetWidth;t.classList.add("miss")} });
+  });
+};
+
+/* ---------- Blickfeld / Neglect ---------- */
+const sidesHTML=(l,r,capL="Links",capR="Rechts",badL=false,badR=false)=>`<div class="sides"><div class="s${badL?" bad":""}"><div class="cap">${capL}</div><b class="num">${l}</b></div><div class="s${badR?" bad":""}"><div class="cap">${capR}</div><b class="num">${r}</b></div></div>`;
+function makeCanvas(extra=""){ arena.style.gridTemplateColumns="1fr"; arena.innerHTML=`<div class="canvas" id="cv"><div class="mid"></div>${extra}</div>`; return $("#cv"); }
+// Positionen ohne Überlappung, gleichmäßig über beide Hälften verteilt
+function scatter(count,minDist){ const pts=[]; let guard=0;
+  while(pts.length<count&&guard++<4000){ const side=pts.length%2===0?[6,47]:[53,94]; const p={x:rnd(side[0],side[1]),y:rnd(8,92)};
+    if(pts.every(q=>Math.hypot(q.x-p.x,(q.y-p.y)*0.6)>minDist))pts.push(p); }
+  return pts; }
+
+TRUN.streichen=async function(ctx){
+  const L=ctx.level, nT=[10,16,24][L-1], nD=[8,16,30][L-1], size=[64,52,42][L-1];
+  const pts=scatter(nT+nD,[14,11,8][L-1]);
+  const items=shuffle(pts.map((p,i)=>({...p,star:i<nT})));
+  const cv=makeCanvas();
+  cv.innerHTML+=items.map((it,i)=>`<button class="it" data-s="${it.star?1:0}" style="left:${it.x}%;top:${it.y}%;width:${size}px;height:${size}px">${shapeSVG(it.star?"star":SHAPES[rnd(0,5)],"currentColor")}</button>`).join("");
+  let found=0,wrong=0; setStatus("Tippe alle Sterne an.", "0 / "+nT);
+  $("#gMeta").innerHTML=`<button class="btn" id="doneBtn" style="min-height:48px;padding:8px 18px">Fertig</button>`;
+  return new Promise(res=>{
+    const finish=()=>{ off(); const missed=[...cv.querySelectorAll('.it[data-s="1"]:not(.hit)')];
+      let ml=0,mr=0; missed.forEach(m=>{m.classList.add("missed"); (parseFloat(m.style.left)<50?ml++:mr++)});
+      setProg(1); setStatus(missed.length?"Übrig gebliebene Sterne sind rot umrandet.":"Alle Sterne gefunden!","");
+      $("#gMeta").innerHTML=`<button class="btn primary" id="goOn" style="min-height:48px;padding:8px 18px">Weiter</button>`;
+      $("#goOn").addEventListener("click",()=>res({detail:`${found} von ${nT} Sternen gefunden. Übersehen: links ${ml}, rechts ${mr}.`+(wrong?` ${wrong} Fehltipps.`:"")}),{once:true}); };
+    const off=tapGrid(".it",t=>{ if(ctx.cancelled()){off();return res(null)} if(t.classList.contains("hit"))return;
+      if(t.dataset.s==="1"){t.classList.add("hit");found++;setProg(found/nT);$("#gStatus").textContent="Tippe alle Sterne an.";if(found===nT)finish();}
+      else{wrong++;t.classList.add("miss");setTimeout(()=>t.classList.remove("miss"),400);} });
+    $("#doneBtn").addEventListener("click",finish,{once:true});
+  });
+};
+
+TRUN.mitte=async function(ctx){
+  const L=ctx.level, lines=5, devs=[];
+  for(let i=0;i<lines;i++){
+    if(ctx.cancelled())return null;
+    const w=L===1?rnd(70,84):L===2?rnd(35,84):rnd(25,50), x=L===3?rnd(6,94-w):rnd(8,92-w), y=rnd(20,80);
+    const cv=makeCanvas(`<div class="line" style="left:${x}%;width:${w}%;top:${y}%"></div>`);
+    setStatus("Tippe auf die Mitte der Linie.",(i+1)+" / "+lines);
+    const dev=await new Promise(res=>{ cv.addEventListener("click",e=>{ if(ctx.cancelled())return res(null);
+      const r=cv.getBoundingClientRect(); const px=(e.clientX-r.left)/r.width*100; const mid=x+w/2;
+      cv.insertAdjacentHTML("beforeend",`<div class="mark" style="left:${px}%;top:${y}%"></div><div class="truth" style="left:${mid}%;top:${y}%"></div>`);
+      res((px-mid)/w*100); },{once:true}); });
+    if(dev===null)return null;
+    devs.push(dev); setProg((i+1)/lines);
+    setStatus(Math.abs(dev)<3?"Fast genau in der Mitte.":`${Math.abs(dev).toFixed(0)} % ${dev<0?"zu weit links":"zu weit rechts"}. Rot ist die echte Mitte.`,(i+1)+" / "+lines);
+    await sleep(1300);
+  }
+  const mean=devs.reduce((a,b)=>a+b,0)/devs.length;
+  const left=devs.filter(d=>d<-3).length, right=devs.filter(d=>d>3).length;
+  return {detail:`Im Schnitt ${Math.abs(mean).toFixed(1)} % ${Math.abs(mean)<2?"– praktisch mittig":mean<0?"nach links":"nach rechts"} verschoben. ${left}× zu weit links, ${right}× zu weit rechts, ${lines-left-right}× mittig.`};
+};
+
+TRUN.blick=async function(ctx){
+  const L=ctx.level, n=10, size=[72,52,40][L-1], tl=[],tr=[];
+  for(let i=0;i<n;i++){
+    if(ctx.cancelled())return null;
+    const leftSide=i%5!==4?Math.random()<0.65:false; // etwa zwei Drittel links
+    const x=leftSide?rnd(6,40):rnd(60,94), y=rnd(10,90);
+    const cv=makeCanvas(L===3?Array.from({length:6},()=>`<div class="it" style="left:${rnd(5,95)}%;top:${rnd(8,92)}%;width:${size}px;height:${size}px;opacity:.35">${shapeSVG(SHAPES[rnd(0,7)],"currentColor")}</div>`).join(""):"");
+    setStatus("Gleich erscheint ein Punkt …",(i+1)+" / "+n);
+    await sleep(rnd(700,1800)); if(ctx.cancelled())return null;
+    cv.insertAdjacentHTML("beforeend",`<button class="dot" id="theDot" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px"></button>`);
+    setStatus("Tippe den Punkt an.",(i+1)+" / "+n);
+    const t0=performance.now();
+    const ms=await new Promise(res=>{ const d=$("#theDot"); d.addEventListener("click",()=>res(performance.now()-t0),{once:true});
+      setTimeout(()=>{ if(!d.isConnected)return; res(null); },6000); });
+    if(ctx.cancelled())return null;
+    if(ms===null){ setStatus("Nicht gefunden – der Punkt war "+(leftSide?"links":"rechts")+".",""); $("#theDot").style.boxShadow="0 0 0 10px var(--stop)"; await sleep(1500); (leftSide?tl:tr).push(6000); }
+    else (leftSide?tl:tr).push(ms);
+    setProg((i+1)/n);
+  }
+  const m=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+  const ml=m(tl), mr=m(tr);
+  return {detail:`Durchschnitt links ${ml!=null?ml+" ms":"–"} (${tl.length} Punkte), rechts ${mr!=null?mr+" ms":"–"} (${tr.length} Punkte).`+(ml&&mr&&ml>mr*1.3?" Links brauchst du spürbar länger – genau das übt diese Aufgabe.":"")};
+};
+
+TRUN.zeilen=async function(ctx){
+  const L=ctx.level, rows=[4,6,8][L-1], len=[6,8,10][L-1];
+  arena.style.gridTemplateColumns="1fr";
+  arena.innerHTML=`<div class="rows">${Array.from({length:rows},(_,r)=>`<div class="ln" data-r="${r}">${Array.from({length:len},(_,c)=>`<button class="tile num" data-r="${r}" data-c="${c}">${rnd(1,99)}</button>`).join("")}</div>`).join("")}</div>`;
+  let done=0,wrong=0; setStatus("Tippe in jeder Zeile die erste Zahl ganz links.","0 / "+rows);
+  return new Promise(res=>{
+    const off=tapGrid(".tile",t=>{ if(ctx.cancelled()){off();return res(null)}
+      const row=arena.querySelector(`.ln[data-r="${t.dataset.r}"]`); if(row.classList.contains("ok"))return;
+      if(+t.dataset.c===0){t.classList.add("found");row.classList.add("ok");row.style.opacity=".45";done++;setProg(done/rows);setStatus(done<rows?"Gut, nächste Zeile.":"Alle Zeilenanfänge gefunden!",done+" / "+rows);
+        if(done===rows){off();setTimeout(()=>res({detail:rows+" Zeilen"+(wrong?`, ${wrong}× nicht ganz links getippt`:", alle auf Anhieb")}),600)}}
+      else{wrong++;t.classList.remove("miss");void t.offsetWidth;t.classList.add("miss");setStatus("Weiter links – die erste Zahl der Zeile.",done+" / "+rows)} });
   });
 };
 
